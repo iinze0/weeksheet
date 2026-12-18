@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>weeksheet</title><style>body{font:15px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#222}textarea,input{width:100%;box-sizing:border-box;font:inherit;padding:.5rem;border:1px solid #bbb;border-radius:6px}textarea{min-height:140px;font-family:ui-monospace,monospace}button{font:inherit;padding:.4rem .9rem;margin:.4rem .4rem .4rem 0;border:1px solid #444;background:#fff;border-radius:6px;cursor:pointer}table{border-collapse:collapse;width:100%;margin:.6rem 0}td,th{border:1px solid #ccc;padding:.3rem .5rem;text-align:left}pre{background:#f4f4f4;padding:.7rem;border-radius:6px;white-space:pre-wrap;overflow:auto}.bad{background:#fde8e8}.ok{background:#e8f7e8}small{color:#666}@media(prefers-color-scheme:dark){body{background:#181818;color:#ddd}textarea,input,button{background:#222;color:#ddd;border-color:#666}pre{background:#252525}td,th{border-color:#444}.bad{background:#4a2222}.ok{background:#1f3a1f}small{color:#999}}</style></head><body>
+<h1>weeksheet</h1><p>One place for your weekly numbers. Add a metric, fill the days, copy to a spreadsheet. Saved in this browser only.</p>
+<input id="week" type="week" style="width:auto"> <input id="new" placeholder="New metric (e.g. Sales)" style="width:14rem"><button onclick="add()">Add</button><button onclick="copyTsv()">Copy TSV</button>
+<div id="t"></div>
+<script>
+const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const total=r=>r.reduce((a,b)=>a+(parseFloat(b)||0),0);
+function toTsv(m){return ['Metric\t'+D.join('\t')+'\tTotal',...Object.entries(m).map(([k,r])=>[k,...r,total(r)].join('\t'))].join('\n')}
+if(typeof document!=='undefined'){
+const wk=()=>'weeksheet:'+week.value;
+const load=()=>JSON.parse(localStorage.getItem(wk())||'{}');
+const save=m=>localStorage.setItem(wk(),JSON.stringify(m));
+function draw(){const m=load();t.innerHTML='<table><tr><th>Metric</th>'+D.map(d=>'<th>'+d+'</th>').join('')+'<th>Total</th></tr>'+Object.entries(m).map(([k,r])=>'<tr><td>'+k.replace(/[&<>"]/g,'')+'</td>'+r.map((v,i)=>'<td><input value="'+v+'" data-k="'+encodeURIComponent(k)+'" data-i="'+i+'" style="width:4rem"></td>').join('')+'<td>'+total(r)+'</td></tr>').join('')+'</table>'}
+function add(){const n=document.getElementById('new').value.trim();if(!n)return;const m=load();m[n]=m[n]||D.map(()=>'');save(m);document.getElementById('new').value='';draw()}
+t.addEventListener('change',e=>{const m=load();m[decodeURIComponent(e.target.dataset.k)][e.target.dataset.i]=e.target.value;save(m);draw()});
+function copyTsv(){navigator.clipboard.writeText(toTsv(load()))}
+const d=new Date(),y=d.getFullYear(),j=new Date(Date.UTC(y,d.getMonth(),d.getDate())),dn=j.getUTCDay()||7;j.setUTCDate(j.getUTCDate()+4-dn);
+week.value=j.getUTCFullYear()+'-W'+String(Math.ceil(((j-Date.UTC(j.getUTCFullYear(),0,1))/864e5+1)/7)).padStart(2,'0');
+week.onchange=draw;draw()}
+if(typeof module!=='undefined')module.exports={total,toTsv};
+</script></body></html>
